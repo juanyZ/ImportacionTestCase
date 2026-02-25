@@ -1,8 +1,11 @@
 # Dependencias
 node_modules/
 
-# Base de datos local persistente (no subir datos ni locks)
-backend/data/
+# Base de datos: SÍ se sube backend/data/ para clonar con datos.
+# Solo se ignoran los archivos de lock (para que la otra PC pueda abrir la DB)
+backend/data/**/WiredTiger.lock
+backend/data/**/mongod.lock
+backend/data/**/*.lock
 
 # Variables de entorno (secretos)
 .env
@@ -49,7 +52,3 @@ tmp/
 temp/
 *.tmp
 
-# Lock de MongoDB (se generan al usar la DB local en backend/data)
-backend/data/**/*.lock
-**/WiredTiger.lock
-**/mongod.lock
