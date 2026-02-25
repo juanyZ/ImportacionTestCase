@@ -1,0 +1,55 @@
+# Dependencias
+node_modules/
+
+# Base de datos local persistente (no subir datos ni locks)
+backend/data/
+
+# Variables de entorno (secretos)
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Build / salida
+frontend/dist/
+build/
+*.tsbuildinfo
+
+# Cobertura y tests
+coverage/
+.nyc_output/
+*.lcov
+
+# IDE y editores
+.idea/
+.vscode/
+*.sublime-project
+*.sublime-workspace
+*.swp
+*.swo
+*~
+
+# Sistema operativo
+.DS_Store
+.DS_Store?
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Temporales y cache
+.cache/
+.temp/
+tmp/
+temp/
+*.tmp
+
+# Lock de MongoDB (se generan al usar la DB local en backend/data)
+backend/data/**/*.lock
+**/WiredTiger.lock
+**/mongod.lock

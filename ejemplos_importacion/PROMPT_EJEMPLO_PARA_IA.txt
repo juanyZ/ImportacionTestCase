@@ -1,0 +1,19 @@
+Genera casos de prueba en formato CSV para importar en una plataforma QA. Usa exactamente estas columnas en la primera fila:
+
+testCaseId,title,description,preconditions,steps,testData,expectedResult,actualResult,status,priority,severity,testType,author
+
+Reglas:
+- title: obligatorio. Título claro del caso.
+- status: solo uno de: Not Run, Passed, Failed, Blocked (usar "Not Run" para casos nuevos).
+- priority: solo uno de: Low, Medium, High, Critical.
+- steps: varios pasos en una sola celda, separados por | (barra). Cada paso: "acción - resultado esperado". Ejemplo: "Abrir la app - Pantalla de login|Ingresar usuario - Campo acepta|Clic en Entrar - Redirección al home"
+- expectedResult: qué debe pasar si el test es correcto.
+- testType (opcional): functional, negative, validation, ui, integration, regression.
+- Deja actualResult vacío.
+
+Ejemplo de 2 filas de datos (después del encabezado):
+
+TC-API-001,Endpoint login retorna 200 con credenciales válidas,Verificar que POST /login con body correcto devuelve 200.,Servidor levantado.,"Enviar POST con email y password - Request enviado|Leer status code - 200|Leer body - token JWT presente",email=test@test.com&password=Secret1,Status 200 y body con token.,,Not Run,High,Critical,integration,QA
+TC-API-002,Endpoint login retorna 401 con password incorrecto,Verificar que POST /login con password mal devuelve 401.,Servidor levantado.,"Enviar POST con password incorrecto - Request enviado|Leer status code - 401",email=test@test.com&password=wrong,Status 401. Sin token.,,Not Run,High,High,negative,QA
+
+Ahora genera [N] casos de prueba para [describe tu módulo o feature, ej: "módulo de Login de una app web", "checkout de e-commerce", "API de transferencias"]. Devuélvelos solo en CSV, con la primera fila de encabezados y una fila por caso, sin explicaciones extra.
