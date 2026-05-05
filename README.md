@@ -37,6 +37,11 @@ proyecto Casos de uso QA/
 │   ├── index.html
 │   ├── vite.config.js
 │   └── package.json
+├── e2e/                     # Playwright: ejecuta casos de un release
+│   ├── run-release.js
+│   ├── steps-interpreter.js
+│   ├── .env.example
+│   └── package.json
 ├── DEPLOYMENT.md            # Guía de despliegue
 └── README.md
 ```
@@ -70,16 +75,20 @@ proyecto Casos de uso QA/
    cd NOMBRE_REPO
    ```
 
-2. **Instalar dependencias** (solo la primera vez):
+2. **Dejar todo el entorno listo** (solo la primera vez):
    ```bash
-   npm run install:all
+   npm run setup
    ```
+   Instala dependencias de raíz, backend, frontend y e2e, y descarga Chromium para Playwright.  
+   Alternativa: `npm run install:all` y luego `npm run playwright:install`.
 
 3. **Opcional:** copiar variables de entorno si querés personalizar:
    ```bash
    cp backend/.env.example backend/.env
    cp frontend/.env.example frontend/.env
+   cp e2e/.env.example e2e/.env
    ```
+   Completá `e2e/.env` solo si vas a ejecutar Playwright por consola (en la app web no hace falta).
 
 4. **Arrancar el proyecto**:
    ```bash
@@ -190,6 +199,16 @@ Al crear un módulo con la opción activada, el sistema genera casos de prueba s
 - **Wallet, Transferencias, API:** casos funcionales, negativos y de validación asociados.
 
 Los templates se definen en `backend/src/services/templateGenerator.js` y pueden extenderse.
+
+## Ejecutar casos con Playwright
+
+Podés automatizar los casos de uso de un release con Playwright. El proyecto ya está preparado para que indiques **qué release** ejecutar y corra los pasos en el navegador y actualice los estados en la app.
+
+1. **Instalación (una vez):** `npm run playwright:install`
+2. **Indicá qué ejecutar** con `e2e/.env` (copiá `e2e/.env.example` a `e2e/.env` y completá `APPLICATION_ID`, `RELEASE_ID`, `APP_BASE_URL`) o con argumentos: `--app=ID --release=ID --url=URL_APP`
+3. **Ejecutar:** `npm run playwright` (headless) o `npm run playwright:headed` (con navegador visible)
+
+Detalle de comandos y del mini-DSL para los pasos en [e2e/README.md](./e2e/README.md).
 
 ## Despliegue
 

@@ -32,6 +32,9 @@ export async function createModule(req, res, next) {
     );
     res.status(201).json(mod);
   } catch (err) {
+    if (err.code === 11000) {
+      return res.status(400).json({ error: 'Ya existe un módulo con ese nombre en esta aplicación.' });
+    }
     next(err);
   }
 }

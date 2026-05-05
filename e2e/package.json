@@ -1,0 +1,13 @@
+{
+  "name": "qa-release-playwright",
+  "version": "1.0.0",
+  "description": "Ejecuta con Playwright los casos de uso de un release (API de la app QA)",
+  "type": "module",
+  "scripts": {
+    "test:release": "node run-release.js",
+    "test:release:headed": "node run-release.js --headed"
+  },
+  "dependencies": {
+    "playwright": "^1.40.0"
+  }
+}

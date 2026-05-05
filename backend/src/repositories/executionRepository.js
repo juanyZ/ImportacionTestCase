@@ -1,4 +1,5 @@
 import { TestCaseExecution } from '../models/TestCaseExecution.js';
+import { TestCase } from '../models/TestCase.js';
 
 export const executionRepository = {
   async findByReleaseId(releaseId, options = {}) {
@@ -34,6 +35,14 @@ export const executionRepository = {
 
   async deleteByReleaseId(releaseId) {
     const result = await TestCaseExecution.deleteMany({ releaseId });
+    return result.deletedCount;
+  },
+
+  /** Elimina del release todas las ejecuciones cuyos casos pertenecen al módulo indicado */
+  async deleteByReleaseIdAndModuleId(releaseId, moduleId) {
+    const testCaseIds = await TestCase.find({ moduleId }).select('_id').lean().then((docs) => docs.map((d) => d._id));
+    if (testCaseIds.length === 0) return 0;
+    const result = await TestCaseExecution.deleteMany({ releaseId, testCaseId: { $in: testCaseIds } });
     return result.deletedCount;
   },
 };

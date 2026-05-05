@@ -10,6 +10,7 @@ backend/data/**/*.lock
 # Variables de entorno (secretos)
 .env
 .env.local
+e2e/.env
 .env.*.local
 !.env.example
 

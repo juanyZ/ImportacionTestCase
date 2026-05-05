@@ -12,6 +12,8 @@ export default function ApplicationView() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [pdfModalOpen, setPdfModalOpen] = useState(false);
+  const [modulesOpen, setModulesOpen] = useState(true);
+  const [modulesOpenInitialized, setModulesOpenInitialized] = useState(false);
 
   const load = async () => {
     setError(null);
@@ -49,6 +51,16 @@ export default function ApplicationView() {
     load();
   }, [applicationId]);
 
+  useEffect(() => {
+    if (modulesOpenInitialized) return;
+    const count = app?.modules?.length ?? 0;
+    // Si hay muchos módulos, arranca colapsado para no incomodar el layout.
+    if (app) {
+      setModulesOpen(count <= 8);
+      setModulesOpenInitialized(true);
+    }
+  }, [app, modulesOpenInitialized]);
+
   if (loading) return <div className="loading">Cargando...</div>;
   if (error || !app) return <div className="error-msg">{error || 'Aplicación no encontrada'}</div>;
 
@@ -65,23 +77,39 @@ export default function ApplicationView() {
       <div className="card" style={{ marginBottom: '1.5rem' }}>
         <h3 className="section-title">Módulos</h3>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '1rem' }}>
-          <span style={{ color: 'var(--text-secondary)', fontSize: '0.875rem' }}>{app.modules?.length ?? 0} módulos</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => setModulesOpen((v) => !v)}
+              aria-expanded={modulesOpen}
+              title={modulesOpen ? 'Ocultar lista de módulos' : 'Mostrar lista de módulos'}
+            >
+              <span aria-hidden style={{ display: 'inline-flex', transform: modulesOpen ? 'rotate(0deg)' : 'rotate(-90deg)', transition: 'transform 0.2s' }}>▼</span>
+              {modulesOpen ? 'Ocultar' : 'Mostrar'}
+            </button>
+            <span style={{ color: 'var(--text-secondary)', fontSize: '0.875rem' }}>{app.modules?.length ?? 0} módulos</span>
+          </div>
           <ModuleManager applicationId={applicationId} onSuccess={load} />
         </div>
-        <ul style={{ listStyle: 'none' }}>
-          {(!app.modules || app.modules.length === 0) && (
-            <li style={{ color: 'var(--text-secondary)', padding: '0.5rem 0' }}>No hay módulos. Crea uno para generar casos de prueba automáticamente.</li>
-          )}
-          {app.modules?.map((m) => (
-            <li key={m._id} className="list-row-with-actions">
-              <Link to={`/app/${applicationId}/testcases?moduleId=${m._id}`}>{m.name}</Link>
-              {m.description && <span style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', marginLeft: '0.5rem' }}>— {m.description}</span>}
-              <button type="button" className="btn btn-sm btn-danger" style={{ marginLeft: 'auto' }} onClick={() => handleDeleteModule(m._id, m.name)} title="Eliminar módulo">
-                Eliminar
-              </button>
-            </li>
-          ))}
-        </ul>
+        {modulesOpen && (
+          <div className="modules-list">
+            <ul style={{ listStyle: 'none' }}>
+              {(!app.modules || app.modules.length === 0) && (
+                <li style={{ color: 'var(--text-secondary)', padding: '0.5rem 0' }}>No hay módulos. Crea uno para generar casos de prueba automáticamente.</li>
+              )}
+              {app.modules?.map((m) => (
+                <li key={m._id} className="list-row-with-actions">
+                  <Link to={`/app/${applicationId}/testcases?moduleId=${m._id}`}>{m.name}</Link>
+                  {m.description && <span style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', marginLeft: '0.5rem' }}>— {m.description}</span>}
+                  <button type="button" className="btn btn-sm btn-danger" style={{ marginLeft: 'auto' }} onClick={() => handleDeleteModule(m._id, m.name)} title="Eliminar módulo">
+                    Eliminar
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
 
       <div className="card" style={{ marginBottom: '1.5rem' }}>

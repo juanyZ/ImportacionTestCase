@@ -73,6 +73,15 @@ export const releaseService = {
     return executionRepository.findByReleaseId(releaseId, { sort: { createdAt: 1 } });
   },
 
+  /** Quita del release todas las ejecuciones de un módulo (el módulo sigue en la aplicación) */
+  async removeModuleFromRelease(releaseId, moduleId) {
+    const release = await releaseRepository.findById(releaseId);
+    if (!release) return { deleted: 0, error: 'Release no encontrado' };
+    const deleted = await executionRepository.deleteByReleaseIdAndModuleId(releaseId, moduleId);
+    logger.info(`Release ${releaseId}: eliminadas ${deleted} ejecuciones del módulo ${moduleId}`);
+    return { deleted };
+  },
+
   async cloneTestCasesFromRelease(sourceReleaseId, targetReleaseId) {
     const source = await releaseRepository.findById(sourceReleaseId);
     const target = await releaseRepository.findById(targetReleaseId);

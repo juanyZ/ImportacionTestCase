@@ -82,14 +82,15 @@ function getTemplatesForModule(moduleName) {
  * @param {string} [params.releaseId] - ID del release (opcional)
  * @param {string} [params.prefix] - Prefijo para testCaseId (ej: LOGIN -> TC-LOGIN-001)
  * @param {string} [params.author] - Autor
+ * @param {number} [params.startIndex=1] - Número inicial para testCaseId (evita duplicados en la misma aplicación)
  * @returns {Array} Array de objetos listos para insertar como TestCase
  */
-export function generateTemplatesForModule({ moduleName, moduleId, applicationId, releaseId = null, prefix, author = '' }) {
+export function generateTemplatesForModule({ moduleName, moduleId, applicationId, releaseId = null, prefix, author = '', startIndex = 1 }) {
   const templates = getTemplatesForModule(moduleName);
   const idPrefix = (prefix || moduleName.replace(/\s+/g, '').toUpperCase().substring(0, 8)) + '-';
   const cases = [];
   templates.forEach((t, index) => {
-    const num = String(index + 1).padStart(3, '0');
+    const num = String(startIndex + index).padStart(3, '0');
     cases.push({
       testCaseId: `TC-${idPrefix}${num}`,
       title: t.title,

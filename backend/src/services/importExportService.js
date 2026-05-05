@@ -1,7 +1,64 @@
 import XLSX from 'xlsx';
+import ExcelJS from 'exceljs';
 import { testCaseRepository } from '../repositories/testCaseRepository.js';
 import { executionRepository } from '../repositories/executionRepository.js';
 import { logger } from '../utils/logger.js';
+
+/** Colores de relleno para la columna status en el Excel exportado */
+const STATUS_FILL = {
+  Passed: { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF22C55E' } },   // verde
+  Failed: { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEF4444' } },   // rojo
+  Blocked: { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF97316' } },  // naranja
+  'Not Run': { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF94A3B8' } }, // gris
+};
+const STATUS_COL_INDEX = 8; // índice 0-based de la columna "status" en headers
+
+/**
+ * Genera buffer xlsx con ExcelJS aplicando color de relleno en la columna status.
+ * @param {Array<Array>} data - [headers, ...rows] para una sola hoja
+ * @param {Map<string, { name: string, rows: Array<Array> }>} [byModule] - si existe, una hoja por módulo
+ * @returns {Promise<Buffer>}
+ */
+async function buildStyledXlsx(data, byModule) {
+  const wb = new ExcelJS.Workbook();
+  const statusCol = STATUS_COL_INDEX + 1; // 1-based para ExcelJS
+
+  const applyStatusColors = (sheet, sheetData) => {
+    for (let r = 2; r <= sheetData.length; r++) {
+      const status = sheetData[r - 1][STATUS_COL_INDEX];
+      const fill = STATUS_FILL[status] || null;
+      if (fill) {
+        const cell = sheet.getCell(r, statusCol);
+        cell.fill = fill;
+      }
+    }
+  };
+
+  if (byModule) {
+    const sheetNameSanitize = (name) => String(name).replace(/[:\\/?*[\]]/g, '').substring(0, 31) || 'Hoja';
+    const usedNames = new Set();
+    const headers = data[0];
+    for (const [, { name, rows }] of byModule) {
+      let sheetName = sheetNameSanitize(name);
+      if (usedNames.has(sheetName)) {
+        let n = 1;
+        while (usedNames.has(sheetName + n)) n++;
+        sheetName = sheetNameSanitize(sheetName.substring(0, 28) + '-' + n);
+      }
+      usedNames.add(sheetName);
+      const sheetData = [headers, ...rows];
+      const sheet = wb.addWorksheet(sheetName, { views: [{ state: 'frozen', ySplit: 1 }] });
+      sheet.addRows(sheetData);
+      applyStatusColors(sheet, sheetData);
+    }
+  } else {
+    const sheet = wb.addWorksheet('TestCases', { views: [{ state: 'frozen', ySplit: 1 }] });
+    sheet.addRows(data);
+    applyStatusColors(sheet, data);
+  }
+
+  return wb.xlsx.writeBuffer();
+}
 
 const COLUMN_MAP = {
   'test case id': 'testCaseId',
@@ -171,11 +228,9 @@ export const importExportService = {
       return { contentType: 'text/csv', data: '\uFEFF' + csv, extension: 'csv' };
     }
 
-    const wb = XLSX.utils.book_new();
-
+    let byModule = null;
     if (filters.releaseId && list.length > 0) {
-      // Export por release: una hoja por módulo
-      const byModule = new Map();
+      byModule = new Map();
       for (const tc of list) {
         const moduleId = tc.moduleId?._id?.toString?.() ?? tc.moduleId?.toString?.() ?? '_sin_modulo_';
         const moduleName = tc.moduleId?.name ?? 'Sin modulo';
@@ -183,26 +238,9 @@ export const importExportService = {
         const stepsStr = (tc.steps || []).map((s) => `${s.action} - ${s.expected}`).join(' | ');
         byModule.get(moduleId).rows.push(headers.map((h) => (h === 'steps' ? stepsStr : tc[h] ?? '')));
       }
-      const sheetNameSanitize = (name) => String(name).replace(/[:\\/?*[\]]/g, '').substring(0, 31) || 'Hoja';
-      const usedNames = new Set();
-      for (const [, { name, rows }] of byModule) {
-        let sheetName = sheetNameSanitize(name);
-        if (usedNames.has(sheetName)) {
-          let n = 1;
-          while (usedNames.has(sheetName + n)) n++;
-          sheetName = sheetNameSanitize(sheetName.substring(0, 28) + '-' + n);
-        }
-        usedNames.add(sheetName);
-        const sheetData = [headers, ...rows];
-        const ws = XLSX.utils.aoa_to_sheet(sheetData);
-        XLSX.utils.book_append_sheet(wb, ws, sheetName);
-      }
-    } else {
-      const ws = XLSX.utils.aoa_to_sheet(data);
-      XLSX.utils.book_append_sheet(wb, ws, 'TestCases');
     }
 
-    const xlsxBuffer = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
-    return { contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', data: xlsxBuffer, extension: 'xlsx' };
+    const xlsxBuffer = await buildStyledXlsx(data, byModule);
+    return { contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', data: Buffer.from(xlsxBuffer), extension: 'xlsx' };
   },
 };

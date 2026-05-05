@@ -10,6 +10,7 @@ import releaseRoutes from './routes/releaseRoutes.js';
 import testCaseRoutes from './routes/testCaseRoutes.js';
 import executionRoutes from './routes/executionRoutes.js';
 import importExportRoutes from './routes/importExportRoutes.js';
+import { seedPlaywright } from './controllers/seedController.js';
 
 const app = express();
 const PORT = process.env.PORT || 4000;
@@ -26,6 +27,12 @@ app.use('/api/executions', executionRoutes);
 app.use('/api', importExportRoutes);
 
 app.get('/api/health', (req, res) => res.json({ ok: true, timestamp: new Date().toISOString() }));
+app.post('/api/seed/playwright', seedPlaywright);
+
+// Rutas /api no definidas → 404 en JSON (evita que el cliente vea "Not Found" genérico)
+app.use('/api', (req, res) => {
+  res.status(404).json({ error: 'Ruta no encontrada', path: req.originalUrl });
+});
 
 app.use(errorHandler);
 

@@ -7,7 +7,12 @@
     "dev": "concurrently -n backend,frontend -c blue,green \"npm run dev:backend\" \"npm run dev:frontend\"",
     "dev:backend": "cd backend && npm run dev",
     "dev:frontend": "cd frontend && npm run dev",
-    "install:all": "npm install && cd backend && npm install && cd ../frontend && npm install"
+    "install:all": "npm install && cd backend && npm install && cd ../frontend && npm install && cd ../e2e && npm install",
+    "setup": "npm run install:all && npm run playwright:install",
+    "playwright:install": "cd e2e && npm install && npx playwright install chromium",
+    "playwright": "cd e2e && node run-release.js",
+    "playwright:headed": "cd e2e && node run-release.js --headed",
+    "seed:playwright": "cd backend && npm run seed:playwright"
   },
   "devDependencies": {
     "concurrently": "^8.2.2"

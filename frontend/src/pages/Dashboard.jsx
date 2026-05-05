@@ -1,14 +1,31 @@
-import React, { useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import ApplicationManager from '../components/ApplicationManager';
+import { api } from '../services/api';
 
 export default function Dashboard() {
+  const navigate = useNavigate();
   const { applications, loadApplications, error, setError } = useApp();
+  const [seeding, setSeeding] = useState(false);
 
   useEffect(() => {
     loadApplications();
   }, [loadApplications]);
+
+  const handleCreateDemoPlaywright = async () => {
+    setSeeding(true);
+    setError(null);
+    try {
+      const data = await api.seed.createDemoPlaywright();
+      await loadApplications();
+      if (data?.appId) navigate(`/app/${data.appId}`);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSeeding(false);
+    }
+  };
 
   return (
     <div>
@@ -17,7 +34,12 @@ export default function Dashboard() {
           <h2 className="page-title">Aplicaciones</h2>
           <p className="page-subtitle">Gestiona tus proyectos y casos de prueba</p>
         </div>
-        <ApplicationManager mode="create" onSuccess={loadApplications} />
+        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+          <button type="button" className="btn btn-secondary" onClick={handleCreateDemoPlaywright} disabled={seeding} title="Crea la aplicación Demo Playwright con 5 casos listos para ejecutar con Playwright">
+            {seeding ? 'Creando...' : 'Crear Demo Playwright'}
+          </button>
+          <ApplicationManager mode="create" onSuccess={loadApplications} />
+        </div>
       </div>
 
       {error && (

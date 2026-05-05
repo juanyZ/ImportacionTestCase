@@ -37,8 +37,22 @@ export default function ReleaseView() {
   const [updatingStatusId, setUpdatingStatusId] = useState(null);
   const [error, setError] = useState(null);
   const [collapsedModules, setCollapsedModules] = useState(new Set());
+  const [removingModuleId, setRemovingModuleId] = useState(null);
+  const [playwrightBaseUrl, setPlaywrightBaseUrl] = useState('');
+  const [playwrightRunning, setPlaywrightRunning] = useState(false);
+  const [playwrightError, setPlaywrightError] = useState(null);
 
   const groups = useMemo(() => groupCasesByModule(testCases.list), [testCases.list]);
+
+  // Al entrar a la sección, todos los módulos empiezan colapsados.
+  // Solo inicializamos una vez: si el usuario ya abrió/cerró algo, respetamos su preferencia.
+  useEffect(() => {
+    if (!groups.length) return;
+    setCollapsedModules((prev) => {
+      if (prev.size > 0) return prev;
+      return new Set(groups.map((g) => g.id));
+    });
+  }, [groups]);
 
   const loadApp = async () => {
     try {
@@ -78,6 +92,48 @@ export default function ReleaseView() {
     setLoading(true);
     loadTestCases();
   }, [applicationId, releaseId]);
+
+  // Polling: estado de Playwright y lista de ejecuciones mientras corre
+  useEffect(() => {
+    if (!playwrightRunning || !releaseId || !applicationId) return;
+    const interval = setInterval(async () => {
+      try {
+        const status = await api.releases.runPlaywrightStatus(applicationId, releaseId);
+        if (!status.running) {
+          setPlaywrightRunning(false);
+          loadTestCases();
+          return;
+        }
+        loadTestCases();
+      } catch (_) {}
+    }, 2500);
+    return () => clearInterval(interval);
+  }, [playwrightRunning, releaseId, applicationId]);
+
+  const handleRunPlaywright = async () => {
+    if (!applicationId || !releaseId) {
+      setPlaywrightError('No se pudo obtener la aplicación o el release. Entrá al release desde el Dashboard.');
+      return;
+    }
+    let baseUrl = playwrightBaseUrl.trim();
+    if (!baseUrl) {
+      setPlaywrightError('Indicá la URL de la aplicación bajo prueba (ej. https://www.ejemplo.com)');
+      return;
+    }
+    if (!/^https?:\/\//i.test(baseUrl)) baseUrl = 'https://' + baseUrl;
+    setPlaywrightError(null);
+    try {
+      await api.releases.runPlaywright(applicationId, releaseId, { baseUrl });
+      setPlaywrightRunning(true);
+    } catch (err) {
+      const msg = err.message || '';
+      setPlaywrightError(
+        msg.includes('No encontrado') || msg.includes('Not Found')
+          ? 'Release no encontrado. Entrá al release desde la aplicación (Dashboard → aplicación → release).'
+          : msg
+      );
+    }
+  };
 
   const handleSeedFromModules = async () => {
     setSeeding(true);
@@ -121,6 +177,21 @@ export default function ReleaseView() {
       navigate(`/app/${applicationId}`);
     } catch (err) {
       setError(err.message);
+    }
+  };
+
+  const handleRemoveModuleFromRelease = async (moduleId) => {
+    if (moduleId === '_sin_modulo_') return;
+    if (!window.confirm('¿Quitar este módulo de este release? Se eliminarán solo las ejecuciones de este release para ese módulo.')) return;
+    setRemovingModuleId(moduleId);
+    setError(null);
+    try {
+      await api.releases.removeModuleFromRelease(applicationId, releaseId, moduleId);
+      loadTestCases();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setRemovingModuleId(null);
     }
   };
 
@@ -172,6 +243,47 @@ export default function ReleaseView() {
         </div>
       </div>
 
+      <div className="card" style={{ marginBottom: '1.5rem' }}>
+        <h3 className="section-title">Ejecutar con Playwright</h3>
+        <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', marginBottom: '1rem' }}>
+          Ejecutá todos los casos de este release en el navegador contra la URL que indiques. Los resultados se actualizarán en la lista de abajo.
+        </p>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center' }}>
+          <input
+            type="url"
+            placeholder="URL de la app bajo prueba (ej. http://localhost:3000)"
+            value={playwrightBaseUrl}
+            onChange={(e) => setPlaywrightBaseUrl(e.target.value)}
+            disabled={playwrightRunning}
+            style={{
+              padding: '0.55rem 0.85rem',
+              minWidth: 280,
+              background: 'rgba(15, 23, 42, 0.8)',
+              border: '1px solid var(--border)',
+              color: 'var(--text-primary)',
+              borderRadius: 'var(--radius-sm)',
+              fontSize: '0.9375rem',
+            }}
+          />
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={handleRunPlaywright}
+            disabled={playwrightRunning || testCases.list.length === 0}
+            title={testCases.list.length === 0 ? 'Cargá casos desde módulos primero' : 'Ejecutar todos los casos con Playwright'}
+          >
+            {playwrightRunning ? 'Ejecutando…' : 'Ejecutar todo con Playwright'}
+          </button>
+          {playwrightRunning && (
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', color: 'var(--accent)', fontSize: '0.875rem' }}>
+              <span className="playwright-spinner" aria-hidden>⟳</span>
+              La lista se actualiza automáticamente.
+            </span>
+          )}
+        </div>
+        {playwrightError && <div className="error-msg" style={{ marginTop: '0.75rem' }}>{playwrightError}</div>}
+      </div>
+
       {error && <div className="error-msg">{error}</div>}
 
       {loading ? (
@@ -200,6 +312,17 @@ export default function ReleaseView() {
                   <span className={`chevron ${isCollapsed ? 'collapsed' : ''}`} aria-hidden>▼</span>
                   <span>{name}</span>
                   <span className="count">{cases.length} caso{cases.length !== 1 ? 's' : ''}</span>
+                  {id !== '_sin_modulo_' && (
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-danger"
+                      onClick={(e) => { e.stopPropagation(); handleRemoveModuleFromRelease(id); }}
+                      disabled={removingModuleId === id}
+                      title="Quitar este módulo de este release"
+                    >
+                      {removingModuleId === id ? 'Quitando...' : 'Quitar de este release'}
+                    </button>
+                  )}
                 </div>
                 {!isCollapsed && (
                   <div className="release-module-content">

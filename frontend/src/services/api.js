@@ -11,7 +11,10 @@ async function request(path, options = {}) {
   });
   if (res.status === 204) return null;
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || res.statusText || 'Error en la petición');
+  if (!res.ok) {
+    const msg = data?.error || (res.status === 404 ? 'No encontrado' : res.statusText) || 'Error en la petición';
+    throw new Error(String(msg));
+  }
   return data;
 }
 
@@ -51,8 +54,19 @@ export const api = {
       request(`/applications/${applicationId}/releases/${releaseId}/seed-from-modules`, {
         method: 'POST',
       }),
+    removeModuleFromRelease: (applicationId, releaseId, moduleId) =>
+      request(`/applications/${applicationId}/releases/${releaseId}/modules/${moduleId}`, {
+        method: 'DELETE',
+      }),
     executions: (applicationId, releaseId) =>
       request(`/applications/${applicationId}/releases/${releaseId}/executions`),
+    runPlaywright: (applicationId, releaseId, body) =>
+      request(`/applications/${applicationId}/releases/${releaseId}/run-playwright`, {
+        method: 'POST',
+        body: JSON.stringify(body),
+      }),
+    runPlaywrightStatus: (applicationId, releaseId) =>
+      request(`/applications/${applicationId}/releases/${releaseId}/run-playwright/status`),
   },
   executions: {
     update: (id, body) => request(`/executions/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
@@ -63,6 +77,9 @@ export const api = {
     create: (body) => request('/testcases', { method: 'POST', body: JSON.stringify(body) }),
     update: (id, body) => request(`/testcases/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
     delete: (id) => request(`/testcases/${id}`, { method: 'DELETE' }),
+  },
+  seed: {
+    createDemoPlaywright: () => request('/seed/playwright', { method: 'POST' }),
   },
   importExport: {
     import: (formData) => {

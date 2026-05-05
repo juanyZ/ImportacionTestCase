@@ -450,6 +450,14 @@ tbody tr:last-child td {
   flex-shrink: 0;
 }
 
+/* Lista de módulos colapsable (ApplicationView) */
+.modules-list {
+  max-height: 360px;
+  overflow: auto;
+  padding-right: 0.25rem;
+  border-top: 1px solid var(--border);
+}
+
 /* Acordeón por módulo en release */
 .release-module-group {
   margin-bottom: 0.5rem;
@@ -490,6 +498,10 @@ tbody tr:last-child td {
   color: var(--text-muted);
   margin-left: auto;
 }
+.release-module-header .btn {
+  margin-left: 0.5rem;
+  flex-shrink: 0;
+}
 .release-module-content {
   border-top: 1px solid var(--border);
 }
@@ -513,6 +525,15 @@ tbody tr:last-child td {
 }
 .release-actions-bar .btn-danger {
   margin-left: auto;
+}
+
+.playwright-spinner {
+  display: inline-block;
+  animation: playwrightSpin 0.9s linear infinite;
+}
+@keyframes playwrightSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }
 
 /* Modales: flotantes, por encima de todo el contenido */

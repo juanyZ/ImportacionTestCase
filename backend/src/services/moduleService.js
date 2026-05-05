@@ -20,12 +20,16 @@ export const moduleService = {
       description: description || '',
     });
     if (options.autoGenerateTemplates !== false) {
+      const prefixBase = (mod.name || '').replace(/\s+/g, '').toUpperCase().substring(0, 8);
+      const nextId = await testCaseRepository.getNextTestCaseId(mod.applicationId, 'TC-' + prefixBase);
+      const startIndex = parseInt(nextId.split('-').pop(), 10) || 1;
       const templates = generateTemplatesForModule({
         moduleName: mod.name,
         moduleId: mod._id,
         applicationId: mod.applicationId,
         releaseId: options.releaseId || null,
         author: options.author || '',
+        startIndex,
       });
       await testCaseRepository.createMany(templates);
       logger.info(`Módulo creado con ${templates.length} casos de prueba generados`, mod._id);
